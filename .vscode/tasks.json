@@ -1,0 +1,67 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "🚀 Launch ARES-X Full Platform (Backend + Frontend + Browser)",
+      "type": "shell",
+      "command": ".\\start.bat",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": true,
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "Local: Start Backend Server",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "command": "python run.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Local: Start Frontend Server",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}/frontend"
+      },
+      "command": "npx vite --port 5173 --host 127.0.0.1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: Compose Up (Build & Run)",
+      "type": "shell",
+      "command": "docker compose up --build -d",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: Compose Down",
+      "type": "shell",
+      "command": "docker compose down",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: View Container Logs",
+      "type": "shell",
+      "command": "docker compose logs -f",
+      "problemMatcher": []
+    },
+    {
+      "label": "DevSecOps: Run Full Quality & Security Audit",
+      "type": "shell",
+      "command": "python scripts/devops_check.py",
+      "problemMatcher": [],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    }
+  ]
+}

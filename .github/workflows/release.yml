@@ -1,0 +1,51 @@
+name: ARES-X Release & Versioning
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  release:
+    name: Build & Publish Release Bundle
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build Frontend Bundle
+        run: |
+          cd frontend
+          npm ci
+          npx vite build
+
+      - name: Create Release Package
+        run: |
+          tar -czf aresx-release-${{ github.ref_name }}.tar.gz \
+            backend/app \
+            backend/requirements.txt \
+            backend/run.py \
+            frontend/dist \
+            docker-compose.yml \
+            Dockerfile.backend \
+            Dockerfile.frontend \
+            README.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: aresx-release-${{ github.ref_name }}.tar.gz
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,47 @@
+# ═════════════════════════════════════════════════════════════
+# ARES-X IDPS — Backend Container Dockerfile (Multi-Stage)
+# ═════════════════════════════════════════════════════════════
+
+FROM python:3.13-slim AS builder
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir --user -r requirements.txt
+
+# ─── Production Runtime ───
+FROM python:3.13-slim AS runner
+
+WORKDIR /app
+
+# Security: Create non-root unprivileged service account
+RUN groupadd -r ares && useradd -r -g ares -d /app -s /sbin/nologin ares
+
+# Install curl for container healthcheck
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /root/.local /home/ares/.local
+ENV PATH=/home/ares/.local/bin:$PATH
+ENV PYTHONUNBUFFERED=1
+ENV APP_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=8000
+ENV DATABASE_URL=sqlite:///./data/aresx.db
+
+COPY backend/ /app/
+RUN mkdir -p /app/data && chown -R ares:ares /app
+
+USER ares
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -f http://localhost:8000/api/health || exit 1
+
+CMD ["python", "run.py"]

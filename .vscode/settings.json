@@ -1,0 +1,21 @@
+{
+  "files.associations": {
+    "Dockerfile.*": "dockerfile",
+    "docker-compose*.yml": "dockercompose",
+    "*.env*": "properties"
+  },
+  "docker.dockerComposeBuild": true,
+  "docker.defaultPlatform": "linux/amd64",
+  "python.defaultInterpreterPath": "C:\\Users\\SAKSHI\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/backend",
+    "${workspaceFolder}"
+  ],
+  "python.autoComplete.extraPaths": [
+    "${workspaceFolder}/backend",
+    "${workspaceFolder}"
+  ],
+  "python.envFile": "${workspaceFolder}/backend/.env",
+  "python.terminal.activateEnvironment": true
+}
+

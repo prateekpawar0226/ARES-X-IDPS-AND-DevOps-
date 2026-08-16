@@ -1,0 +1,21 @@
+.git
+.github
+.vscode
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.db
+*.sqlite3
+*.log
+data/
+node_modules/
+dist/
+build/
+coverage/
+devops documents/
+IDPS documents/
+scratch/
+.env
+.env.*
