@@ -1,4 +1,6 @@
 """ARES-X IDPS — Interactive Report Generation & Notification API Routes"""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Response, Body
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
