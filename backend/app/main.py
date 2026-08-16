@@ -19,7 +19,7 @@ from app.services.demo_service import DemoService
 from app.websocket import ws_manager
 
 # Import API routers
-from app.api import auth, dashboard, events, alerts, incidents, rules, mitre, health, audit, pcap, ingest
+from app.api import auth, dashboard, events, alerts, incidents, rules, mitre, health, audit, pcap, ingest, dataset
 
 
 
@@ -174,6 +174,7 @@ app.include_router(health.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
 app.include_router(pcap.router, prefix="/api")
 app.include_router(ingest.router, prefix="/api")
+app.include_router(dataset.router, prefix="/api")
 
 
 

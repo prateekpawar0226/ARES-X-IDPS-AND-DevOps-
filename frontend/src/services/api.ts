@@ -188,6 +188,30 @@ export const pcapAPI = {
   },
 };
 
+// ─── Dataset & Forensics Ingestion ───
+export const datasetAPI = {
+  getScenarios: async () => {
+    const { data } = await api.get('/dataset/scenarios');
+    return data;
+  },
+  loadDefault: async (scenarioId: string, count = 15) => {
+    const { data } = await api.post('/dataset/load-default', { scenario_id: scenarioId, count });
+    return data;
+  },
+  uploadCustom: async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await api.post('/dataset/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+  getHistory: async () => {
+    const { data } = await api.get('/dataset/history');
+    return data;
+  },
+};
+
 // ─── Demo ───
 export const demoAPI = {
   generate: async (count = 5) => {

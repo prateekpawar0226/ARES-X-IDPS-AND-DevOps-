@@ -157,7 +157,7 @@ function Sidebar({ user, onLogout, currentPath }: SidebarProps) {
       label: 'ANALYSIS',
       items: [
         { path: '/mitre', icon: Target, label: 'MITRE ATT&CK' },
-        { path: '/pcap', icon: FlaskConical, label: 'PCAP Lab' },
+        { path: '/pcap', icon: FlaskConical, label: 'Datasets & PCAP' },
         { path: '/rules', icon: BookOpen, label: 'Detection Rules' },
       ],
     },

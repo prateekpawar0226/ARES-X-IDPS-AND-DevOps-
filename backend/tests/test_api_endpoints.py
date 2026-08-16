@@ -336,3 +336,50 @@ def test_api_rbac_analyst_denied_audit():
     analyst_token = get_analyst_token()
     res = client.get("/api/audit", headers={"Authorization": f"Bearer {analyst_token}"})
     assert res.status_code == 403
+
+
+# ─── Dataset & Forensics Ingestion Tests ───
+def test_api_dataset_scenarios():
+    token = get_admin_token()
+    res = client.get("/api/dataset/scenarios", headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data) >= 5
+    assert any(s["id"] == "apt_ransomware" for s in data)
+    assert any(s["id"] == "ddos_botnet" for s in data)
+
+
+def test_api_dataset_load_default():
+    token = get_admin_token()
+    res = client.post(
+        "/api/dataset/load-default",
+        json={"scenario_id": "apt_ransomware", "count": 10},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["dataset_type"] == "default_benchmark"
+    assert data["events_ingested"] == 10
+    assert "alerts_triggered" in data
+
+
+def test_api_dataset_upload_custom_csv():
+    token = get_admin_token()
+    csv_content = (
+        "src_ip,dest_ip,protocol,event_type,severity,payload_summary\n"
+        "192.168.1.105,10.0.0.1,TCP,PORT_SCAN,HIGH,Nmap SYN sweep probe\n"
+        "192.168.1.106,10.0.0.1,HTTP,SQL_INJECTION,CRITICAL,admin' OR '1'='1'\n"
+    ).encode("utf-8")
+
+    files = {"file": ("test_attack_dataset.csv", csv_content, "text/csv")}
+    res = client.post(
+        "/api/dataset/upload",
+        files=files,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["records_parsed"] == 2
+    assert data["events_ingested"] == 2
+    assert data["alerts_triggered"] >= 1
+
