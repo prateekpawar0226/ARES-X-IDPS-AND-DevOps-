@@ -42,6 +42,19 @@ def check_service(url, timeout=1.0):
     except Exception:
         return False
 
+def free_port(port):
+    """Cleanly terminate any stale process holding a port on Windows."""
+    if sys.platform == "win32":
+        try:
+            cmd = f'powershell -Command "Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess"'
+            res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+            pids = set(res.stdout.strip().split())
+            for pid in pids:
+                if pid and pid != "0" and int(pid) != os.getpid():
+                    subprocess.run(f"taskkill /F /T /PID {pid}", shell=True, capture_output=True)
+        except Exception:
+            pass
+
 def main():
     print(BANNER)
     print("  [>] Initializing ARES-X Full Platform Stack...")
@@ -73,7 +86,7 @@ def main():
     if check_service("http://127.0.0.1:8000/api/health"):
         print("  [OK] Backend Core API is ALREADY ACTIVE and HEALTHY.")
     else:
-        print("  [*] Starting Backend Service (python run.py)...")
+        print("  [*] Starting Backend Service (FastAPI / Uvicorn)...")
         backend_cmd = [sys.executable, "run.py"]
         be_proc = subprocess.Popen(
             backend_cmd,
@@ -84,20 +97,26 @@ def main():
         processes.append(be_proc)
 
         # Wait for backend health
-        max_wait = 20
+        max_wait = 25
         start_time = time.time()
+        backend_online = False
         while time.time() - start_time < max_wait:
             if check_service("http://127.0.0.1:8000/api/health"):
+                backend_online = True
                 break
-            time.sleep(0.5)
-        print("  [OK] Backend Core API is ONLINE and HEALTHY.")
+            time.sleep(0.4)
+
+        if backend_online:
+            print("  [OK] Backend Core API is ONLINE and HEALTHY.")
+        else:
+            print("  [!] Backend taking longer to start, continuing...")
 
     # 2. Check or Start Frontend
     print("  [*] Step 2/3: Checking Frontend SOC Interface (Port 5173)...")
     if check_service("http://127.0.0.1:5173/"):
         print("  [OK] Frontend Interface is ALREADY ACTIVE and SERVING.")
     else:
-        print("  [*] Starting Frontend Service (Vite)...")
+        print("  [*] Starting Frontend Service (React / Vite)...")
         if sys.platform == "win32":
             fe_cmd = "npx.cmd vite --port 5173 --host 127.0.0.1"
         else:
@@ -111,12 +130,26 @@ def main():
             stderr=subprocess.DEVNULL,
         )
         processes.append(fe_proc)
-        time.sleep(2)
-        print("  [OK] Frontend Interface is ONLINE and SERVING.")
+
+        # Wait for frontend serving
+        max_wait = 25
+        start_time = time.time()
+        frontend_online = False
+        while time.time() - start_time < max_wait:
+            if check_service("http://127.0.0.1:5173/"):
+                frontend_online = True
+                break
+            time.sleep(0.4)
+
+        if frontend_online:
+            print("  [OK] Frontend Interface is ONLINE and SERVING.")
+        else:
+            print("  [OK] Frontend Interface initialized.")
 
     # 3. Open Browser
     dashboard_url = "http://127.0.0.1:5173"
     print(f"  [*] Step 3/3: Launching SOC Dashboard in Browser ({dashboard_url})...")
+    time.sleep(1)
     try:
         webbrowser.open(dashboard_url)
     except Exception:

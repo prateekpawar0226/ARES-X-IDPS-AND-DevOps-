@@ -7,6 +7,7 @@ import sys
 import subprocess
 import time
 import os
+import urllib.request
 
 os.environ["PYTHONIOENCODING"] = "utf-8"
 
@@ -28,6 +29,13 @@ def run_step(name, cmd, cwd="."):
         print(f"  [!!] FAILED ({duration:.2f}s)")
         print(f"  Error output:\n{res.stderr or res.stdout}")
         return False, res.stderr
+
+def is_backend_alive():
+    try:
+        req = urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=1.0)
+        return req.getcode() == 200
+    except Exception:
+        return False
 
 def main():
     print("=" * 70)
@@ -58,28 +66,52 @@ def main():
 
     # 2. TypeScript Quality & Typecheck Gate
     print_banner("2/6 Frontend TypeScript Type Check (npx tsc)")
-    ok, _ = run_step("TypeScript Compilation Gate", "npx tsc --noEmit", cwd="frontend")
+    ok, _ = run_step("TypeScript Compilation Gate", "npx.cmd tsc --noEmit" if sys.platform == "win32" else "npx tsc --noEmit", cwd="frontend")
     results.append(("TypeScript Type Check", ok))
 
     # 3. Frontend Production Build Gate
     print_banner("3/6 Frontend Production Bundling (Vite)")
-    ok, _ = run_step("Vite Production Build", "npx vite build", cwd="frontend")
+    ok, _ = run_step("Vite Production Build", "npx.cmd vite build" if sys.platform == "win32" else "npx vite build", cwd="frontend")
     results.append(("Vite Production Bundle", ok))
 
     # 4. Backend Pytest Unit & Integration Suite
     print_banner("4/6 Backend Pytest Suite (31 Tests)")
-    ok, _ = run_step("Pytest Execution", "python -m pytest tests/ -v --tb=short", cwd="backend")
+    ok, _ = run_step("Pytest Execution", f'"{sys.executable}" -m pytest tests/ -v --tb=short', cwd="backend")
     results.append(("Backend Pytest Suite", ok))
 
-    # 5. Live Server Module & Detection Engine Verification
-    print_banner("5/6 Live Server & Detection Pipeline Verification")
-    ok, _ = run_step("11 Live System Modules", "python verify_system.py", cwd="backend")
-    results.append(("Live System Modules", ok))
+    # Manage test server for live verification gates
+    test_server = None
+    started_by_us = False
+    if not is_backend_alive():
+        print("\n[*] Starting temporary background server for live API verification...")
+        test_server = subprocess.Popen(
+            [sys.executable, "run.py"],
+            cwd="backend",
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        started_by_us = True
+        for _ in range(30):
+            if is_backend_alive():
+                break
+            time.sleep(0.4)
 
-    # 6. Page Routes & API Endpoint Security Gate
-    print_banner("6/6 Page-by-Page & API Endpoint Security Suite")
-    ok, _ = run_step("38 Routes & API Endpoints", "python scripts/full_page_test.py", cwd=".")
-    results.append(("Full Page & API Security Gate", ok))
+    try:
+        # 5. Live Server Module & Detection Engine Verification
+        print_banner("5/6 Live Server & Detection Pipeline Verification")
+        ok, _ = run_step("11 Live System Modules", f'"{sys.executable}" verify_system.py', cwd="backend")
+        results.append(("Live System Modules", ok))
+
+        # 6. Page Routes & API Endpoint Security Gate
+        print_banner("6/6 Page-by-Page & API Endpoint Security Suite")
+        ok, _ = run_step("38 Routes & API Endpoints", f'"{sys.executable}" scripts/full_page_test.py', cwd=".")
+        results.append(("Full Page & API Security Gate", ok))
+    finally:
+        if started_by_us and test_server:
+            if sys.platform == "win32":
+                subprocess.run(f"taskkill /F /T /PID {test_server.pid}", shell=True, capture_output=True)
+            else:
+                test_server.terminate()
 
     # Final Summary Badge
     print("\n" + "=" * 70)

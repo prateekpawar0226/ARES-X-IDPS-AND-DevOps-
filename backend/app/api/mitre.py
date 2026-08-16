@@ -1,13 +1,13 @@
 """ARES-X IDPS - MITRE ATT&CK API Routes"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from app.database import get_db
 from app.security.jwt_handler import get_current_user
 from app.models.user import User
 from app.models.mitre import MitreTechnique
 from app.models.alert import Alert
 from app.schemas import MitreResponse
+from app.services.mitre_service import MitreService
 
 router = APIRouter(prefix="/mitre", tags=["MITRE ATT&CK"])
 
@@ -18,6 +18,9 @@ def list_techniques(
     db: Session = Depends(get_db),
 ):
     """List all MITRE ATT&CK techniques."""
+    if db.query(MitreTechnique).count() == 0:
+        MitreService.seed_mitre_data(db)
+
     techniques = db.query(MitreTechnique).all()
 
     result = []
@@ -30,6 +33,7 @@ def list_techniques(
         result.append({
             **MitreResponse.model_validate(t).model_dump(),
             "detection_count": str(alert_count),
+            "alert_count": alert_count,
         })
 
     return result
@@ -42,19 +46,28 @@ def get_technique(
     db: Session = Depends(get_db),
 ):
     """Get a specific MITRE technique with linked alerts."""
+    if db.query(MitreTechnique).count() == 0:
+        MitreService.seed_mitre_data(db)
+
     technique = db.query(MitreTechnique).filter(
         MitreTechnique.technique_id == technique_id
     ).first()
     if not technique:
-        raise HTTPException(status_code=404, detail="Technique not found")
+        raise HTTPException(status_code=404, detail=f"MITRE Technique '{technique_id}' not found")
 
     # Get linked alerts
     alerts = db.query(Alert).filter(
-        Alert.mitre_technique_id == technique_id
+        Alert.mitre_technique_id == technique.technique_id
     ).order_by(Alert.created_at.desc()).limit(50).all()
 
     return {
         **MitreResponse.model_validate(technique).model_dump(),
+        "technique_id": technique.technique_id,
+        "name": technique.name,
+        "tactic": technique.tactic,
+        "description": technique.description,
+        "url": technique.url,
+        "alert_count": len(alerts),
         "linked_alerts": [
             {
                 "id": a.id,
@@ -75,22 +88,43 @@ def get_mitre_matrix(
     db: Session = Depends(get_db),
 ):
     """Get MITRE ATT&CK matrix view organized by tactic."""
+    if db.query(MitreTechnique).count() == 0:
+        MitreService.seed_mitre_data(db)
+
     techniques = db.query(MitreTechnique).all()
 
-    matrix = {}
+    tactics_map = {}
     for t in techniques:
         tactic = t.tactic
-        if tactic not in matrix:
-            matrix[tactic] = []
+        if tactic not in tactics_map:
+            tactics_map[tactic] = []
 
         alert_count = db.query(Alert).filter(
             Alert.mitre_technique_id == t.technique_id
         ).count()
 
-        matrix[tactic].append({
+        tactics_map[tactic].append({
+            "id": t.technique_id,
             "technique_id": t.technique_id,
             "name": t.name,
+            "tactic": t.tactic,
+            "description": t.description,
+            "url": t.url,
+            "alert_count": alert_count,
             "detection_count": alert_count,
         })
 
-    return matrix
+    tactics_list = [
+        {
+            "id": tactic_name.lower().replace(" ", "_"),
+            "name": tactic_name,
+            "techniques": techs,
+        }
+        for tactic_name, techs in tactics_map.items()
+    ]
+
+    return {
+        "tactics": tactics_list,
+        "total_tactics": len(tactics_list),
+        "total_techniques": len(techniques),
+    }
