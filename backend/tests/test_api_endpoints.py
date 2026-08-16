@@ -50,6 +50,9 @@ def override_get_db():
 app.dependency_overrides[get_db] = override_get_db
 client = TestClient(app)
 
+_ADMIN_HASH = hash_password("AdminPass123!")
+_ANALYST_HASH = hash_password("AnalystPass123!")
+
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_test_data():
@@ -59,7 +62,7 @@ def setup_test_data():
     admin = User(
         id="test-admin-id",
         username="testadmin",
-        password_hash=hash_password("AdminPass123!"),
+        password_hash=_ADMIN_HASH,
         role=UserRole.ADMIN,
         is_active=True,
     )
@@ -67,7 +70,7 @@ def setup_test_data():
     analyst = User(
         id="test-analyst-id",
         username="testanalyst",
-        password_hash=hash_password("AnalystPass123!"),
+        password_hash=_ANALYST_HASH,
         role=UserRole.ANALYST,
         is_active=True,
     )
@@ -382,4 +385,59 @@ def test_api_dataset_upload_custom_csv():
     assert data["records_parsed"] == 2
     assert data["events_ingested"] == 2
     assert data["alerts_triggered"] >= 1
+
+
+def test_api_reports_executive_summary():
+    token = get_admin_token()
+    res = client.get("/api/reports/executive-summary/html", headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 200
+    assert "ARES-X" in res.text
+    assert "Threat" in res.text
+
+
+def test_api_reports_incident_html_and_json():
+    token = get_admin_token()
+    # First get an incident
+    inc_res = client.get("/api/incidents", headers={"Authorization": f"Bearer {token}"})
+    assert inc_res.status_code == 200
+    items = inc_res.json()["items"]
+    if len(items) > 0:
+        inc_id = items[0]["id"]
+        # HTML Report
+        res_html = client.get(f"/api/reports/incident/{inc_id}/html", headers={"Authorization": f"Bearer {token}"})
+        assert res_html.status_code == 200
+        assert "ARES-X Incident Forensic Report" in res_html.text
+
+        # JSON Report
+        res_json = client.get(f"/api/reports/incident/{inc_id}/json", headers={"Authorization": f"Bearer {token}"})
+        assert res_json.status_code == 200
+        assert "incident" in res_json.json()
+
+        # Send Email Report
+        res_email = client.post(
+            f"/api/reports/incident/{inc_id}/send-email",
+            json={"recipient": "prateekpawar0226@gmail.com"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert res_email.status_code == 200
+        assert res_email.json()["status"] == "success"
+
+
+def test_api_reports_test_notification():
+    token = get_admin_token()
+    res = client.post(
+        "/api/reports/test-notification",
+        json={"recipient": "prateekpawar0226@gmail.com"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert res.status_code == 200
+    assert res.json()["status"] == "success"
+
+
+def test_api_reports_notification_outbox():
+    token = get_admin_token()
+    res = client.get("/api/reports/notifications", headers={"Authorization": f"Bearer {token}"})
+    assert res.status_code == 200
+    assert isinstance(res.json(), list)
+
 

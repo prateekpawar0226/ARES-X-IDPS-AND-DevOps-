@@ -1,36 +1,108 @@
 import { useState } from 'react';
-import { Shield, Database, Key, Save, Check, Palette, Volume2 } from 'lucide-react';
+import { Shield, Database, Key, Save, Check, Palette, Volume2, Mail, Send, BellRing } from 'lucide-react';
+import { reportsAPI } from '../services/api';
 import soundEngine from '../utils/soundEngine';
-
 
 export default function SettingsPage() {
   const [retentionDays, setRetentionDays] = useState('7');
   const [rateLimit, setRateLimit] = useState('100');
   const [demoInterval, setDemoInterval] = useState('3');
+  const [emailRecipient, setEmailRecipient] = useState('prateekpawar0226@gmail.com');
+  const [emailSeverity, setEmailSeverity] = useState('HIGH');
   const [saved, setSaved] = useState(false);
+  const [testEmailStatus, setTestEmailStatus] = useState<string | null>(null);
+  const [sendingTest, setSendingTest] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    soundEngine.playSuccess();
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
+  };
+
+  const handleSendTestEmail = async () => {
+    setSendingTest(true);
+    soundEngine.playClick();
+    try {
+      const res = await reportsAPI.sendTestEmail(emailRecipient);
+      soundEngine.playSuccess();
+      setTestEmailStatus(`Email report dispatched successfully to ${emailRecipient}! [${res.delivery_status}]`);
+      setTimeout(() => setTestEmailStatus(null), 5000);
+    } catch (err: any) {
+      soundEngine.playAlert();
+      setTestEmailStatus(`Failed to send test email: ${err.message}`);
+      setTimeout(() => setTestEmailStatus(null), 5000);
+    } finally {
+      setSendingTest(false);
+    }
   };
 
   return (
     <div className="animate-in">
       <div className="page-header">
         <div>
-          <h2>System Configuration & Parameters</h2>
-          <p className="page-header-sub">Operational threshold tuning, data retention policies, and security headers</p>
+          <h2>System Configuration & Threat Alerting</h2>
+          <p className="page-header-sub">Operational threshold tuning, automated email threat reports, and security parameters</p>
         </div>
       </div>
 
-      <form onSubmit={handleSave} style={{ maxWidth: '800px' }}>
+      <form onSubmit={handleSave} style={{ maxWidth: '840px' }}>
         {saved && (
           <div style={{ marginBottom: '16px', padding: '12px 16px', background: 'rgba(0, 255, 136, 0.1)', border: '1px solid var(--accent-green)', borderRadius: '8px', color: 'var(--accent-green)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Check size={16} /> Configuration saved and applied successfully.
           </div>
         )}
 
+        {testEmailStatus && (
+          <div style={{ marginBottom: '16px', padding: '12px 16px', background: 'rgba(0, 229, 255, 0.1)', border: '1px solid var(--accent-cyan)', borderRadius: '8px', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+            <BellRing size={16} /> {testEmailStatus}
+          </div>
+        )}
+
+        {/* ─── Real-Time Email Threat Notification Settings ─── */}
+        <div className="card" style={{ marginBottom: '20px', border: '1px solid rgba(0, 229, 255, 0.3)' }}>
+          <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Mail size={18} style={{ color: 'var(--accent-cyan)' }} /> Real-Time Automated Threat Email Reporting
+          </h3>
+          <div className="grid-2" style={{ gap: '14px', marginBottom: '14px' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Security Analyst Email Address *</label>
+              <input
+                className="input"
+                type="email"
+                value={emailRecipient}
+                onChange={(e) => setEmailRecipient(e.target.value)}
+                required
+                placeholder="analyst@enterprise.com"
+              />
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Receives detailed HTML forensic dossiers when critical attacks trigger.</span>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Notification Severity Trigger</label>
+              <select className="input" value={emailSeverity} onChange={(e) => setEmailSeverity(e.target.value)}>
+                <option value="CRITICAL">Critical Severity Only (P1)</option>
+                <option value="HIGH">High & Critical Severity (P1 & P2)</option>
+                <option value="ALL">All Threat Alerts (Verbose)</option>
+              </select>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Filters email dispatch volume to avoid notification fatigue.</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              style={{ gap: '6px' }}
+              onClick={handleSendTestEmail}
+              disabled={sendingTest}
+            >
+              <Send size={13} /> {sendingTest ? 'Dispatching...' : 'Send Test Threat Email Report'}
+            </button>
+          </div>
+        </div>
+
+        {/* Data Retention & Storage Policy */}
         <div className="card" style={{ marginBottom: '20px' }}>
           <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Database size={18} style={{ color: 'var(--accent-cyan)' }} /> Data Retention & Storage Policy
@@ -54,6 +126,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* API Security & Throttling */}
         <div className="card" style={{ marginBottom: '20px' }}>
           <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Shield size={18} style={{ color: 'var(--accent-purple)' }} /> API Security & Throttling
@@ -80,6 +153,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Cryptography & Session Tokens */}
         <div className="card" style={{ marginBottom: '20px' }}>
           <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Key size={18} style={{ color: 'var(--severity-high)' }} /> Cryptography & Session Tokens

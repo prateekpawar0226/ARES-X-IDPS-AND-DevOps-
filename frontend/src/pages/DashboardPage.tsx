@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area, CartesianGrid } from 'recharts';
-import { Shield, AlertTriangle, Activity, FileWarning, Zap, TrendingUp, Radar } from 'lucide-react';
-import { dashboardAPI, demoAPI } from '../services/api';
+import { Shield, AlertTriangle, Activity, FileWarning, Zap, TrendingUp, Radar, FileText } from 'lucide-react';
+import { dashboardAPI, demoAPI, reportsAPI } from '../services/api';
 import type { DashboardSummary, TimelinePoint } from '../types';
 import ThreatRadar from '../components/ThreatRadar';
 import AttackGlobe from '../components/AttackGlobe';
@@ -68,9 +68,20 @@ export default function DashboardPage() {
           <h2>Security Operations Center</h2>
           <p className="page-header-sub">Adaptive real-time threat intelligence & autonomous defense telemetry</p>
         </div>
-        <button className="btn btn-primary" onClick={handleGenerateEvents}>
-          <Zap size={15} /> Trigger Synthetic Telemetry
-        </button>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <a
+            href={reportsAPI.getExecutiveSummaryUrl(true)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-secondary"
+            style={{ gap: '6px' }}
+          >
+            <FileText size={15} /> Export Executive Report (HTML/PDF)
+          </a>
+          <button className="btn btn-primary" onClick={handleGenerateEvents}>
+            <Zap size={15} /> Trigger Synthetic Telemetry
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, ShieldAlert, CheckCircle2, AlertOctagon, HelpCircle } from 'lucide-react';
-import { incidentsAPI } from '../services/api';
+import { Plus, ShieldAlert, CheckCircle2, AlertOctagon, HelpCircle, Download, Mail } from 'lucide-react';
+import { incidentsAPI, reportsAPI } from '../services/api';
 import type { Incident, PaginatedResponse } from '../types';
 import PlaybookRunner from '../components/PlaybookRunner';
 import Modal from '../components/Modal';
@@ -358,32 +358,64 @@ export default function IncidentsPage() {
             </div>
           )}
 
-          {/* Action Workflow Controls */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', borderTop: '1px solid var(--border-primary)', paddingTop: '18px' }}>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'INVESTIGATING' } })}
-            >
-              <ShieldAlert size={14} /> Set Investigating
-            </button>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'CONTAINED' } })}
-            >
-              <AlertOctagon size={14} /> Set Contained
-            </button>
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'RESOLVED' } })}
-            >
-              <CheckCircle2 size={14} /> Resolve Incident
-            </button>
-            <button
-              className="btn btn-danger btn-sm"
-              onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'FALSE_POSITIVE' } })}
-            >
-              <HelpCircle size={14} /> Mark False Positive
-            </button>
+          {/* Action Workflow Controls & Forensic Report Export */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', borderTop: '1px solid var(--border-primary)', paddingTop: '18px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'INVESTIGATING' } })}
+              >
+                <ShieldAlert size={14} /> Investigating
+              </button>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'CONTAINED' } })}
+              >
+                <AlertOctagon size={14} /> Contained
+              </button>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'RESOLVED' } })}
+              >
+                <CheckCircle2 size={14} /> Resolve
+              </button>
+              <button
+                className="btn btn-danger btn-sm"
+                onClick={() => updateMutation.mutate({ id: selectedIncident.id, update: { status: 'FALSE_POSITIVE' } })}
+              >
+                <HelpCircle size={14} /> False Positive
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <a
+                href={reportsAPI.getIncidentHtmlUrl(selectedIncident.id, true)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary btn-sm"
+                style={{ gap: '6px' }}
+                onClick={() => soundEngine.playClick()}
+              >
+                <Download size={14} /> Download Report (HTML)
+              </a>
+              <button
+                className="btn btn-primary btn-sm"
+                style={{ gap: '6px' }}
+                onClick={async () => {
+                  soundEngine.playClick();
+                  try {
+                    await reportsAPI.emailIncident(selectedIncident.id);
+                    soundEngine.playSuccess();
+                    alert(`Forensic incident dossier successfully emailed to security analyst!`);
+                  } catch (e: any) {
+                    soundEngine.playAlert();
+                    alert(`Email dispatch error: ${e.message}`);
+                  }
+                }}
+              >
+                <Mail size={14} /> Email Incident Dossier
+              </button>
+            </div>
           </div>
         </Modal>
       )}

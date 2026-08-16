@@ -224,4 +224,30 @@ export const demoAPI = {
   },
 };
 
+// ─── Reports & Notifications ───
+export const reportsAPI = {
+  getIncidentHtmlUrl: (incidentId: string, download = false) => {
+    return `/api/reports/incident/${incidentId}/html${download ? '?download=true' : ''}`;
+  },
+  getIncidentJson: async (incidentId: string) => {
+    const { data } = await api.get(`/reports/incident/${incidentId}/json`);
+    return data;
+  },
+  getExecutiveSummaryUrl: (download = false) => {
+    return `/api/reports/executive-summary/html${download ? '?download=true' : ''}`;
+  },
+  emailIncident: async (incidentId: string, recipient?: string) => {
+    const { data } = await api.post(`/reports/incident/${incidentId}/send-email`, { recipient });
+    return data;
+  },
+  sendTestEmail: async (recipient?: string) => {
+    const { data } = await api.post('/reports/test-notification', { recipient });
+    return data;
+  },
+  getNotifications: async () => {
+    const { data } = await api.get('/reports/notifications');
+    return data;
+  },
+};
+
 export default api;

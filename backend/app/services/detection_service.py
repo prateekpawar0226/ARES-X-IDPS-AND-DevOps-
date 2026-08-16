@@ -45,6 +45,24 @@ class DetectionService:
         anomaly_alerts = DetectionService._anomaly_detection(db, event)
         alerts.extend(anomaly_alerts)
 
+        # Automatic email notification for HIGH / CRITICAL alerts
+        for alert in alerts:
+            if alert.severity in ("CRITICAL", "HIGH"):
+                try:
+                    from app.services.email_service import EmailNotificationService
+                    EmailNotificationService.send_alert_email(
+                        title=alert.title,
+                        severity=alert.severity,
+                        risk_score=alert.risk_score,
+                        source_ip=alert.source_ip or "Unknown",
+                        destination_ip=alert.destination_ip or "Internal Network",
+                        detection_type=alert.detection_type or "THREAT_DETECTION",
+                        mitre_technique=alert.mitre_technique_id or "T1071",
+                        description=alert.description or "Automated IDPS heuristic triggered on suspicious packet stream.",
+                    )
+                except Exception:
+                    pass
+
         return alerts
 
     @staticmethod
