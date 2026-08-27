@@ -12,10 +12,18 @@ export function useWebSocketStream() {
     let eventWs: WebSocket | null = null;
     let reconnectTimeout: number;
 
+    const getWsHost = () => {
+      if (import.meta.env.VITE_WS_HOST) return import.meta.env.VITE_WS_HOST;
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        return '127.0.0.1:8000';
+      }
+      return window.location.host;
+    };
+
     const connectAlerts = () => {
       try {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//127.0.0.1:8000/ws/alerts`;
+        const wsUrl = `${protocol}//${getWsHost()}/ws/alerts`;
         alertWs = new WebSocket(wsUrl);
 
         alertWs.onmessage = (e) => {
@@ -55,7 +63,7 @@ export function useWebSocketStream() {
     const connectEvents = () => {
       try {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//127.0.0.1:8000/ws/events`;
+        const wsUrl = `${protocol}//${getWsHost()}/ws/events`;
         eventWs = new WebSocket(wsUrl);
 
         eventWs.onclose = () => {

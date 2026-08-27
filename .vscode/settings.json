@@ -16,6 +16,6 @@
     "${workspaceFolder}"
   ],
   "python.envFile": "${workspaceFolder}/backend/.env",
-  "python.terminal.activateEnvironment": true
+  "python.terminal.activateEnvironment": true,
+  "containers.composeBuild": true
 }
-

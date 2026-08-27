@@ -241,10 +241,10 @@ async def websocket_system(websocket: WebSocket):
 
 
 # ─── Root & Orchestrator Probes ───
-@app.get("/", tags=["Root"])
-def root():
+@app.get("/api", tags=["Root"])
+def api_root():
     return {
-        "name": "ARES-X IDPS",
+        "name": "ARES-X IDPS API",
         "version": settings.APP_VERSION,
         "status": "operational",
         "docs": f"http://{settings.HOST}:{settings.PORT}/docs",
@@ -269,3 +269,48 @@ def root_version():
         "environment": settings.APP_ENV,
         "architecture": "devsecops-laptop-first",
     }
+
+
+# ─── Production Frontend SPA Static File Serving ───
+import os
+from fastapi import HTTPException
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+FRONTEND_DIST_PATHS = [
+    os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist"),
+    os.path.join(os.getcwd(), "frontend", "dist"),
+    os.path.join(os.getcwd(), "dist"),
+    os.path.join(os.path.dirname(__file__), "..", "..", "dist"),
+]
+
+FRONTEND_DIST = None
+for path in FRONTEND_DIST_PATHS:
+    if os.path.exists(path) and os.path.exists(os.path.join(path, "index.html")):
+        FRONTEND_DIST = os.path.abspath(path)
+        break
+
+if FRONTEND_DIST:
+    assets_dir = os.path.join(FRONTEND_DIST, "assets")
+    if os.path.exists(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="static_assets")
+
+    @app.get("/{full_path:path}", tags=["Frontend SPA"])
+    async def serve_spa_frontend(full_path: str):
+        if full_path.startswith("api") or full_path.startswith("ws") or full_path.startswith("docs") or full_path.startswith("redoc") or full_path == "openapi.json":
+            raise HTTPException(status_code=404, detail="API Endpoint Not Found")
+
+        file_path = os.path.join(FRONTEND_DIST, full_path)
+        if os.path.isfile(file_path):
+            return FileResponse(file_path)
+        return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
+else:
+    @app.get("/", tags=["Root"])
+    def root():
+        return {
+            "name": "ARES-X IDPS",
+            "version": settings.APP_VERSION,
+            "status": "operational",
+            "docs": f"http://{settings.HOST}:{settings.PORT}/docs",
+        }
+

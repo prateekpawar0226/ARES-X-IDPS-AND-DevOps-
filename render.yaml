@@ -1,0 +1,37 @@
+# ==============================================================================
+# ARES-X IDPS — Render.com 1-Click Free Cloud Deployment Blueprint
+# 100% Free Tier Compatible • Zero Subscriptions • Auto-Deploy on Push
+# ==============================================================================
+services:
+  # ─── 1. Full-Stack Unified Web Service (Backend API + WebSockets + UI) ───
+  - type: web
+    name: aresx-idps-server
+    env: python
+    runtime: python-3.11
+    plan: free
+    region: oregon
+    buildCommand: "pip install -r backend/requirements.txt && cd frontend && npm install && npm run build && cd .."
+    startCommand: "cd backend && python run.py"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        value: sqlite:///./data/aresx.db
+      - key: LITE_MODE
+        value: "true"
+      - key: DEMO_MODE_ENABLED
+        value: "true"
+      - key: DEMO_EVENT_INTERVAL_SECONDS
+        value: "3"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: NODE_VERSION
+        value: 20.11.1
