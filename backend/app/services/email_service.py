@@ -259,5 +259,59 @@ class EmailNotificationService:
         return notification_record
 
     @classmethod
+    def send_custom_html_email(
+        cls,
+        subject: str,
+        html_body: str,
+        recipient_override: str = None,
+    ) -> dict:
+        """Dispatches custom HTML report email (such as executive threat summaries)."""
+        cfg = cls.get_email_settings()
+        recipient = recipient_override or cfg["recipient_email"]
+
+        notification_record = {
+            "id": str(uuid.uuid4()),
+            "title": subject,
+            "severity": "INFO",
+            "recipient": recipient,
+            "source_ip": "ARES-X Core SOC",
+            "risk_score": 0.0,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "SENT",
+            "html_preview": html_body,
+        }
+
+        smtp_user = os.getenv("SMTP_USER")
+        smtp_pass = os.getenv("SMTP_PASS")
+        smtp_host = os.getenv("SMTP_HOST")
+
+        if smtp_user and smtp_pass and smtp_host:
+            try:
+                msg = MIMEMultipart("alternative")
+                msg["Subject"] = subject
+                msg["From"] = smtp_user
+                msg["To"] = recipient
+                msg.attach(MIMEText("ARES-X Executive Security Report attached in HTML format.", "plain"))
+                msg.attach(MIMEText(html_body, "html"))
+
+                port = int(os.getenv("SMTP_PORT", "587"))
+                server = smtplib.SMTP(smtp_host, port, timeout=10)
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.sendmail(smtp_user, [recipient], msg.as_string())
+                server.quit()
+                notification_record["status"] = "DELIVERED_VIA_SMTP"
+            except Exception as e:
+                notification_record["status"] = f"SMTP_ERROR ({str(e)})"
+        else:
+            notification_record["status"] = "DELIVERED (SOC Sandbox Dispatch)"
+
+        notification_outbox.insert(0, notification_record)
+        if len(notification_outbox) > 50:
+            notification_outbox.pop()
+
+        return notification_record
+
+    @classmethod
     def get_recent_notifications(cls) -> list[dict]:
         return notification_outbox

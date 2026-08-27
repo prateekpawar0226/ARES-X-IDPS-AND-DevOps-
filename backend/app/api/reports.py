@@ -1,9 +1,11 @@
 """ARES-X IDPS — Interactive Report Generation & Notification API Routes"""
+import json
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Response, Body
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.security.jwt_handler import get_current_user
+from app.security.jwt_handler import get_current_user, get_optional_user
 from app.models.user import User
 from app.models.incident import Incident
 from app.models.alert import Alert
@@ -17,7 +19,7 @@ router = APIRouter(prefix="/reports", tags=["Reports & Notifications"])
 def get_incident_html_report(
     incident_id: str,
     download: bool = False,
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Generate and return a standalone interactive HTML forensic report for an incident."""
@@ -36,7 +38,7 @@ def get_incident_html_report(
 @router.get("/incident/{incident_id}/json")
 def get_incident_json_report(
     incident_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Get structured JSON export of incident forensic data."""
@@ -86,7 +88,7 @@ def get_incident_json_report(
 @router.get("/executive-summary/html", response_class=HTMLResponse)
 def get_executive_summary_report(
     download: bool = False,
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Generate and return SOC executive threat landscape report."""
@@ -97,11 +99,35 @@ def get_executive_summary_report(
     return Response(content=html, media_type="text/html", headers=headers)
 
 
+@router.post("/executive-summary/send-email")
+def email_executive_summary_report(
+    payload: dict = Body(default={}),
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Dispatch the full SOC executive summary report via email."""
+    recipient = payload.get("recipient") or (current_user.email if current_user else None) or "prateekpawar0226@gmail.com"
+    html = ReportService.generate_soc_executive_summary_html(db)
+
+    result = EmailNotificationService.send_custom_html_email(
+        subject="📊 ARES-X SOC Executive Threat Landscape Report",
+        html_body=html,
+        recipient_override=recipient,
+    )
+
+    return {
+        "status": "success",
+        "message": f"Executive summary email dispatched to {recipient}",
+        "delivery_status": result["status"],
+        "notification_id": result["id"],
+    }
+
+
 @router.post("/incident/{incident_id}/send-email")
 def email_incident_report(
     incident_id: str,
     payload: dict = Body(default={}),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Dispatch a full forensic email report for an incident directly to the analyst."""
@@ -142,10 +168,10 @@ def email_incident_report(
 @router.post("/test-notification")
 def send_test_notification(
     payload: dict = Body(default={}),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Trigger an immediate live test threat report email to verify configuration."""
-    recipient = payload.get("recipient") or "prateekpawar0226@gmail.com"
+    recipient = payload.get("recipient") or (current_user.email if current_user else None) or "prateekpawar0226@gmail.com"
 
     result = EmailNotificationService.send_alert_email(
         title="TEST CYBER THREAT NOTIFICATION • ARES-X IDPS",
@@ -170,7 +196,7 @@ def send_test_notification(
 
 @router.get("/notifications")
 def get_notification_outbox(
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Get list of recent email notifications sent by the platform."""
     return EmailNotificationService.get_recent_notifications()

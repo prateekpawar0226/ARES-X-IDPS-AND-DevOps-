@@ -441,3 +441,45 @@ def test_api_reports_notification_outbox():
     assert isinstance(res.json(), list)
 
 
+# ─── Connected Personal Devices & Sensor Ingestion Tests ───
+def test_api_agent_lifecycle_and_live_ingest():
+    # 1. Register new personal device agent
+    reg_res = client.post("/api/ingest/agent-register", json={
+        "device_name": "Personal-HomeLab-Server",
+        "os_type": "Ubuntu Linux",
+        "os_version": "22.04 LTS",
+        "ip_address": "192.168.1.120",
+    })
+    assert reg_res.status_code == 200
+    reg_data = reg_res.json()
+    assert reg_data["status"] == "success"
+    dev_id = reg_data["device_id"]
+
+    # 2. Send keep-alive heartbeat
+    hb_res = client.post("/api/ingest/agent-heartbeat", json={
+        "device_id": dev_id,
+        "hostname": "Personal-HomeLab-Server",
+        "packets_sent": 50,
+    })
+    assert hb_res.status_code == 200
+
+    # 3. List connected agents
+    agents_res = client.get("/api/ingest/agents")
+    assert agents_res.status_code == 200
+    agents_list = agents_res.json()
+    assert any(a["device_id"] == dev_id for a in agents_list)
+
+    # 4. Ingest live network telemetry
+    live_res = client.post("/api/ingest/live", json={
+        "source_ip": "192.168.1.200",
+        "destination_ip": "10.0.1.15",
+        "protocol": "TCP",
+        "destination_port": 80,
+        "payload_summary": "HTTP GET /index.html",
+        "device_id": dev_id,
+    })
+    assert live_res.status_code == 200
+    assert live_res.json()["status"] == "ingested"
+    assert "event_id" in live_res.json()
+
+

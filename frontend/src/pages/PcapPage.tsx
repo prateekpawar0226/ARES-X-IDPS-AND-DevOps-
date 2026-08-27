@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { 
-  UploadCloud, FileText, CheckCircle, AlertTriangle, Play, ShieldAlert, 
-  Database, Flame, Cpu, ShieldCheck, ArrowRight, RefreshCw, Layers, History
+import {
+  UploadCloud, FileText, CheckCircle, AlertTriangle, Play, ShieldAlert,
+  Database, RefreshCw, Layers, History
 } from 'lucide-react';
 import { datasetAPI } from '../services/api';
 import soundEngine from '../utils/soundEngine';
@@ -50,7 +50,7 @@ export default function PcapPage() {
 
   // Load default curated dataset mutation
   const defaultMutation = useMutation({
-    mutationFn: ({ scenarioId, count }: { scenarioId: string; count: number }) => 
+    mutationFn: ({ scenarioId, count }: { scenarioId: string; count: number }) =>
       datasetAPI.loadDefault(scenarioId, count),
     onMutate: ({ scenarioId }) => {
       setLoadingScenarioId(scenarioId);

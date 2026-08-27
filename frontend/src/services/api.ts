@@ -227,14 +227,46 @@ export const demoAPI = {
 // ─── Reports & Notifications ───
 export const reportsAPI = {
   getIncidentHtmlUrl: (incidentId: string, download = false) => {
-    return `/api/reports/incident/${incidentId}/html${download ? '?download=true' : ''}`;
+    return `${API_BASE}/reports/incident/${incidentId}/html${download ? '?download=true' : ''}`;
   },
   getIncidentJson: async (incidentId: string) => {
     const { data } = await api.get(`/reports/incident/${incidentId}/json`);
     return data;
   },
   getExecutiveSummaryUrl: (download = false) => {
-    return `/api/reports/executive-summary/html${download ? '?download=true' : ''}`;
+    return `${API_BASE}/reports/executive-summary/html${download ? '?download=true' : ''}`;
+  },
+  downloadExecutiveSummary: async () => {
+    const response = await api.get('/reports/executive-summary/html?download=true', {
+      responseType: 'blob',
+    });
+    const blob = new Blob([response.data], { type: 'text/html' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'ARES-X_SOC_Executive_Summary.html');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+  downloadIncidentHtml: async (incidentId: string) => {
+    const response = await api.get(`/reports/incident/${incidentId}/html?download=true`, {
+      responseType: 'blob',
+    });
+    const blob = new Blob([response.data], { type: 'text/html' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `ARES-X_Incident_${incidentId.slice(0, 8)}_Report.html`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+  emailExecutiveSummary: async (recipient?: string) => {
+    const { data } = await api.post('/reports/executive-summary/send-email', { recipient });
+    return data;
   },
   emailIncident: async (incidentId: string, recipient?: string) => {
     const { data } = await api.post(`/reports/incident/${incidentId}/send-email`, { recipient });
@@ -247,6 +279,54 @@ export const reportsAPI = {
   getNotifications: async () => {
     const { data } = await api.get('/reports/notifications');
     return data;
+  },
+};
+
+// ─── Connected Personal Devices & Sensor Ingestion API ───
+export const sensorAgentsAPI = {
+  getAgents: async () => {
+    const { data } = await api.get('/ingest/agents');
+    return data;
+  },
+  registerAgent: async (deviceInfo: {
+    device_name: string;
+    os_type: string;
+    os_version?: string;
+    ip_address?: string;
+    mode?: string;
+  }) => {
+    const { data } = await api.post('/ingest/agent-register', deviceInfo);
+    return data;
+  },
+  sendHeartbeat: async (heartbeat: {
+    device_id: string;
+    hostname?: string;
+    ip_address?: string;
+    packets_sent?: number;
+  }) => {
+    const { data } = await api.post('/ingest/agent-heartbeat', heartbeat);
+    return data;
+  },
+  ingestLive: async (telemetry: {
+    source_ip: string;
+    destination_ip: string;
+    protocol: string;
+    source_port?: number;
+    destination_port?: number;
+    length?: number;
+    payload_summary?: string;
+    event_type?: string;
+    device_id?: string;
+  }) => {
+    const { data } = await api.post('/ingest/live', telemetry);
+    return data;
+  },
+  sendWebhookEvent: async (toolName: string, payload: any) => {
+    const { data } = await api.post(`/ingest/webhook/${toolName}`, payload);
+    return data;
+  },
+  getAgentDownloadUrl: () => {
+    return `${API_BASE}/ingest/download-agent`;
   },
 };
 

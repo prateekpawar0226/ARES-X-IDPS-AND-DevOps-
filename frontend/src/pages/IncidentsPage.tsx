@@ -388,28 +388,73 @@ export default function IncidentsPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '8px' }}>
-              <a
-                href={reportsAPI.getIncidentHtmlUrl(selectedIncident.id, true)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
                 className="btn btn-secondary btn-sm"
                 style={{ gap: '6px' }}
-                onClick={() => soundEngine.playClick()}
+                onClick={async () => {
+                  soundEngine.playClick();
+                  try {
+                    await reportsAPI.downloadIncidentHtml(selectedIncident.id);
+                    soundEngine.playSuccess();
+                    window.dispatchEvent(
+                      new CustomEvent('ares-toast', {
+                        detail: {
+                          id: String(Date.now()),
+                          type: 'success',
+                          title: 'Report Downloaded',
+                          message: `Incident ${selectedIncident.id.slice(0, 8)} HTML report saved.`,
+                        },
+                      })
+                    );
+                  } catch (e: any) {
+                    soundEngine.playAlert();
+                    window.dispatchEvent(
+                      new CustomEvent('ares-toast', {
+                        detail: {
+                          id: String(Date.now()),
+                          type: 'error',
+                          title: 'Download Failed',
+                          message: e.message || 'Unable to download incident report.',
+                        },
+                      })
+                    );
+                  }
+                }}
               >
                 <Download size={14} /> Download Report (HTML)
-              </a>
+              </button>
               <button
                 className="btn btn-primary btn-sm"
                 style={{ gap: '6px' }}
                 onClick={async () => {
                   soundEngine.playClick();
+                  const targetEmail = prompt('Enter analyst recipient email address:', 'prateekpawar0226@gmail.com');
+                  if (!targetEmail) return;
                   try {
-                    await reportsAPI.emailIncident(selectedIncident.id);
+                    const res = await reportsAPI.emailIncident(selectedIncident.id, targetEmail);
                     soundEngine.playSuccess();
-                    alert(`Forensic incident dossier successfully emailed to security analyst!`);
+                    window.dispatchEvent(
+                      new CustomEvent('ares-toast', {
+                        detail: {
+                          id: String(Date.now()),
+                          type: 'success',
+                          title: 'Incident Dossier Emailed',
+                          message: `Dispatched to ${targetEmail}! [${res.delivery_status}]`,
+                        },
+                      })
+                    );
                   } catch (e: any) {
                     soundEngine.playAlert();
-                    alert(`Email dispatch error: ${e.message}`);
+                    window.dispatchEvent(
+                      new CustomEvent('ares-toast', {
+                        detail: {
+                          id: String(Date.now()),
+                          type: 'error',
+                          title: 'Email Dispatch Error',
+                          message: e.message || 'Failed to dispatch email.',
+                        },
+                      })
+                    );
                   }
                 }}
               >

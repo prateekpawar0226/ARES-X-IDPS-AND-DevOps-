@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Shield, Database, Key, Save, Check, Palette, Volume2, Mail, Send, BellRing } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Shield, Database, Key, Save, Check, Palette, Volume2, Mail, Send, BellRing, Inbox } from 'lucide-react';
 import { reportsAPI } from '../services/api';
 import soundEngine from '../utils/soundEngine';
 
@@ -12,6 +12,20 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [testEmailStatus, setTestEmailStatus] = useState<string | null>(null);
   const [sendingTest, setSendingTest] = useState(false);
+  const [outbox, setOutbox] = useState<any[]>([]);
+
+  const loadOutbox = async () => {
+    try {
+      const data = await reportsAPI.getNotifications();
+      setOutbox(data || []);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    loadOutbox();
+  }, []);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +41,7 @@ export default function SettingsPage() {
       const res = await reportsAPI.sendTestEmail(emailRecipient);
       soundEngine.playSuccess();
       setTestEmailStatus(`Email report dispatched successfully to ${emailRecipient}! [${res.delivery_status}]`);
+      loadOutbox();
       setTimeout(() => setTestEmailStatus(null), 5000);
     } catch (err: any) {
       soundEngine.playAlert();
@@ -89,7 +104,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px', borderBottom: outbox.length > 0 ? '1px solid var(--border-primary)' : 'none', paddingBottom: outbox.length > 0 ? '14px' : '0' }}>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -100,6 +115,28 @@ export default function SettingsPage() {
               <Send size={13} /> {sendingTest ? 'Dispatching...' : 'Send Test Threat Email Report'}
             </button>
           </div>
+
+          {/* Outbox Activity List */}
+          {outbox.length > 0 && (
+            <div style={{ marginTop: '14px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                <Inbox size={14} /> RECENTLY DISPATCHED EMAIL REPORTS ({outbox.length})
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
+                {outbox.slice(0, 5).map((n) => (
+                  <div key={n.id} style={{ background: 'var(--bg-elevated)', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px' }}>
+                    <div>
+                      <strong style={{ color: 'var(--text-primary)' }}>{n.title}</strong>
+                      <span style={{ color: 'var(--text-muted)', marginLeft: '10px' }}>&rarr; {n.recipient}</span>
+                    </div>
+                    <span style={{ padding: '2px 6px', borderRadius: '4px', background: 'rgba(0, 255, 136, 0.15)', color: 'var(--accent-green)', fontWeight: 700, fontSize: '10px' }}>
+                      {n.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Data Retention & Storage Policy */}
