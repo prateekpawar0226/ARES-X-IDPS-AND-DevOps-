@@ -6,8 +6,7 @@ services:
   # ─── 1. Full-Stack Unified Web Service (Backend API + WebSockets + UI) ───
   - type: web
     name: aresx-idps-server
-    env: python
-    runtime: python-3.11
+    runtime: python
     plan: free
     region: oregon
     buildCommand: "pip install -r backend/requirements.txt && cd frontend && npm install && npm run build && cd .."
