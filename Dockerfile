@@ -12,12 +12,14 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Python Backend Builder
+# Stage 2: Python Backend Builder (Creates Isolated Virtualenv)
 FROM python:3.13-slim AS backend-builder
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Stage 3: Final Production Runner
 FROM python:3.13-slim AS runner
@@ -28,8 +30,9 @@ RUN groupadd -r ares && useradd -r -g ares -d /app -s /sbin/nologin ares
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
-COPY --from=backend-builder /root/.local /home/ares/.local
-ENV PATH=/home/ares/.local/bin:$PATH
+# Copy virtualenv from builder
+COPY --from=backend-builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
 ENV APP_ENV=production
 ENV HOST=0.0.0.0
@@ -45,7 +48,7 @@ COPY backend/ /app/
 # Copy built frontend into dist directory for FastAPI SPA serving
 COPY --from=frontend-builder /build/dist /app/dist
 
-RUN mkdir -p /app/data && chown -R ares:ares /app
+RUN mkdir -p /app/data && chown -R ares:ares /app /opt/venv
 
 USER ares
 
