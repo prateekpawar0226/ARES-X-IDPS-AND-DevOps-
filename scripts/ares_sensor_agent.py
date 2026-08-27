@@ -30,6 +30,8 @@ import struct
 import platform
 import argparse
 import threading
+import signal
+import atexit
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone
@@ -108,14 +110,18 @@ class AresSensorAgent:
 
     def unregister(self):
         """Notify ARES-X SOC Hub that this device is unregistering/disconnecting."""
-        if not self.device_id:
+        if not getattr(self, "device_id", None) or getattr(self, "_is_unregistered", False):
             return
-        print(f"[*] Unregistering device '{self.device_id}' from ARES-X SOC Hub...")
+        self._is_unregistered = True
+        print(f"\n[*] Unregistering device '{self.device_id}' from ARES-X SOC Hub...", flush=True)
         try:
-            self._post("/ingest/agent-unregister", {"device_id": self.device_id})
-            print(f"[+] Device '{self.device_id}' successfully unregistered.")
-        except Exception:
-            pass
+            res = self._post("/ingest/agent-unregister", {"device_id": self.device_id})
+            if res.get("status") == "success":
+                print(f"[+] Device '{self.device_id}' successfully unregistered from SOC Hub.", flush=True)
+            else:
+                print(f"[!] Server response: {res.get('message', 'Unregistered.')}", flush=True)
+        except Exception as e:
+            print(f"[!] Disconnected locally: {e}", flush=True)
 
     def send_heartbeat(self):
         while self.running:
