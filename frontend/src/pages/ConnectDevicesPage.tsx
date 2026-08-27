@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Laptop, Server, RefreshCw,
   Copy, Check, Download, Send, Globe, Radio,
-  Sparkles, Layers, CheckCircle2
+  Sparkles, Layers, CheckCircle2, Trash2
 } from 'lucide-react';
 import { sensorAgentsAPI } from '../services/api';
 import soundEngine from '../utils/soundEngine';
@@ -120,6 +120,27 @@ export default function ConnectDevicesPage() {
       setSandboxResult({ error: err.message || 'Ingestion failed' });
     } finally {
       setIsSendingSandbox(false);
+    }
+  };
+
+  const handleUnregisterDevice = async (deviceId: string, deviceName: string) => {
+    soundEngine.playClick();
+    try {
+      await sensorAgentsAPI.unregisterAgent(deviceId);
+      soundEngine.playSuccess();
+      queryClient.invalidateQueries({ queryKey: ['connected-agents'] });
+      window.dispatchEvent(
+        new CustomEvent('ares-toast', {
+          detail: {
+            id: String(Date.now()),
+            type: 'info',
+            title: 'Device Unregistered',
+            message: `Device '${deviceName}' (${deviceId}) has been disconnected and removed from registry.`,
+          },
+        })
+      );
+    } catch {
+      soundEngine.playAlert();
     }
   };
 
@@ -592,6 +613,7 @@ export default function ConnectDevicesPage() {
                   <th>Packets Sent</th>
                   <th>Last Heartbeat</th>
                   <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -619,11 +641,21 @@ export default function ConnectDevicesPage() {
                         {ag.status}
                       </span>
                     </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        onClick={() => handleUnregisterDevice(ag.device_id, ag.device_name)}
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '3px 8px', fontSize: '10.5px', color: 'var(--accent-red)', borderColor: 'rgba(255, 68, 68, 0.25)', gap: '4px' }}
+                        title="Unregister & remove this device"
+                      >
+                        <Trash2 size={11} /> Unregister
+                      </button>
+                    </td>
                   </tr>
                 ))}
                 {agents.length === 0 && (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                    <td colSpan={8} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
                       No remote devices connected yet. Download and run <code>ares_sensor_agent.py</code> to connect your first device!
                     </td>
                   </tr>

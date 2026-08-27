@@ -132,6 +132,27 @@ def list_connected_agents():
     return list(ACTIVE_AGENTS.values())
 
 
+@router.post("/agent-unregister")
+def unregister_personal_agent(
+    payload: dict = Body(...),
+):
+    """Gracefully unregister or disconnect a personal device agent."""
+    dev_id = payload.get("device_id")
+    if dev_id and dev_id in ACTIVE_AGENTS:
+        del ACTIVE_AGENTS[dev_id]
+        return {"status": "success", "message": f"Device '{dev_id}' successfully unregistered."}
+    return {"status": "success", "message": "Device was not registered or already removed."}
+
+
+@router.delete("/agents/{device_id}")
+def delete_registered_agent(device_id: str):
+    """Remove a connected device from the active sensor registry."""
+    if device_id in ACTIVE_AGENTS:
+        del ACTIVE_AGENTS[device_id]
+        return {"status": "success", "message": f"Device '{device_id}' removed from active registry."}
+    raise HTTPException(status_code=404, detail="Device not found in active registry.")
+
+
 @router.post("/live")
 def ingest_live_telemetry(
     payload: dict = Body(...),

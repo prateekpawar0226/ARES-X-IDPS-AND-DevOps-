@@ -106,6 +106,17 @@ class AresSensorAgent:
             self.token = "agent-token-fallback"
             return True
 
+    def unregister(self):
+        """Notify ARES-X SOC Hub that this device is unregistering/disconnecting."""
+        if not self.device_id:
+            return
+        print(f"[*] Unregistering device '{self.device_id}' from ARES-X SOC Hub...")
+        try:
+            self._post("/ingest/agent-unregister", {"device_id": self.device_id})
+            print(f"[+] Device '{self.device_id}' successfully unregistered.")
+        except Exception:
+            pass
+
     def send_heartbeat(self):
         while self.running:
             try:
@@ -282,6 +293,10 @@ class AresSensorAgent:
         except KeyboardInterrupt:
             print("\n[*] Stopping sensor agent safely...")
             self.running = False
+            self.unregister()
+        finally:
+            self.running = False
+            self.unregister()
 
 
 def main():

@@ -329,6 +329,14 @@ export const sensorAgentsAPI = {
     const { data } = await api.post(`/ingest/webhook/${toolName}`, payload);
     return data;
   },
+  unregisterAgent: async (deviceId: string) => {
+    const { data } = await api.post('/ingest/agent-unregister', { device_id: deviceId });
+    return data;
+  },
+  deleteAgent: async (deviceId: string) => {
+    const { data } = await api.delete(`/ingest/agents/${deviceId}`);
+    return data;
+  },
   getAgentDownloadUrl: () => {
     return `${API_BASE}/ingest/download-agent`;
   },
