@@ -123,6 +123,12 @@ export default function ConnectDevicesPage() {
     }
   };
 
+  const currentServerUrl = typeof window !== 'undefined'
+    ? (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://127.0.0.1:8000/api'
+        : `${window.location.origin}/api`)
+    : 'https://ares-x-idps-and-devops.onrender.com/api';
+
   return (
     <div className="animate-in">
       {/* ─── Header & Operational Stats ─── */}
@@ -266,7 +272,7 @@ export default function ConnectDevicesPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-cyan)' }}>🪟 Windows (PC / Laptop)</span>
                 <button
-                  onClick={() => handleCopy('python scripts\\ares_sensor_agent.py --server http://127.0.0.1:8000/api --device-name "My-Windows-PC"', 'win')}
+                  onClick={() => handleCopy(`python scripts\\ares_sensor_agent.py --server ${currentServerUrl} --device-name "My-Windows-PC"`, 'win')}
                   className="btn btn-secondary btn-sm"
                   style={{ padding: '2px 8px', fontSize: '11px', gap: '4px' }}
                 >
@@ -278,7 +284,7 @@ export default function ConnectDevicesPage() {
                 Open Command Prompt or PowerShell as Administrator and run:
               </p>
               <pre style={{ background: '#020307', padding: '12px', borderRadius: '8px', fontSize: '11px', color: 'var(--accent-green)', fontFamily: 'var(--font-mono)', overflowX: 'auto' }}>
-                python scripts\ares_sensor_agent.py --server http://127.0.0.1:8000/api --device-name "My-Windows-PC"
+                python scripts\ares_sensor_agent.py --server {currentServerUrl} --device-name "My-Windows-PC"
               </pre>
             </div>
 
@@ -287,7 +293,7 @@ export default function ConnectDevicesPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-green)' }}>🐧 Linux (Ubuntu / Debian / Raspberry Pi)</span>
                 <button
-                  onClick={() => handleCopy('sudo python3 scripts/ares_sensor_agent.py --server http://127.0.0.1:8000/api --mode live-sniff', 'linux')}
+                  onClick={() => handleCopy(`sudo python3 scripts/ares_sensor_agent.py --server ${currentServerUrl} --mode live-sniff`, 'linux')}
                   className="btn btn-secondary btn-sm"
                   style={{ padding: '2px 8px', fontSize: '11px', gap: '4px' }}
                 >
@@ -299,7 +305,7 @@ export default function ConnectDevicesPage() {
                 Run with sudo on your home server, homelab, or Pi:
               </p>
               <pre style={{ background: '#020307', padding: '12px', borderRadius: '8px', fontSize: '11px', color: 'var(--accent-green)', fontFamily: 'var(--font-mono)', overflowX: 'auto' }}>
-                sudo python3 scripts/ares_sensor_agent.py --server http://127.0.0.1:8000/api --mode live-sniff
+                sudo python3 scripts/ares_sensor_agent.py --server {currentServerUrl} --mode live-sniff
               </pre>
             </div>
 
@@ -308,7 +314,7 @@ export default function ConnectDevicesPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-purple)' }}>🍎 macOS (MacBook / Mac Mini)</span>
                 <button
-                  onClick={() => handleCopy('sudo python3 scripts/ares_sensor_agent.py --server http://127.0.0.1:8000/api --device-name "MacBook-Air"', 'mac')}
+                  onClick={() => handleCopy(`sudo python3 scripts/ares_sensor_agent.py --server ${currentServerUrl} --device-name "MacBook-Air"`, 'mac')}
                   className="btn btn-secondary btn-sm"
                   style={{ padding: '2px 8px', fontSize: '11px', gap: '4px' }}
                 >
@@ -320,7 +326,7 @@ export default function ConnectDevicesPage() {
                 Run in macOS Terminal to monitor Wi-Fi or Ethernet:
               </p>
               <pre style={{ background: '#020307', padding: '12px', borderRadius: '8px', fontSize: '11px', color: 'var(--accent-green)', fontFamily: 'var(--font-mono)', overflowX: 'auto' }}>
-                sudo python3 scripts/ares_sensor_agent.py --server http://127.0.0.1:8000/api --device-name "MacBook-Air"
+                sudo python3 scripts/ares_sensor_agent.py --server {currentServerUrl} --device-name "MacBook-Air"
               </pre>
             </div>
 
@@ -329,7 +335,7 @@ export default function ConnectDevicesPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                 <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-orange)' }}>🐳 Docker Container (Zero-Install)</span>
                 <button
-                  onClick={() => handleCopy('docker run -d --net=host -e SERVER_URL=http://127.0.0.1:8000/api python:3.11-alpine python ares_sensor_agent.py', 'docker')}
+                  onClick={() => handleCopy(`docker run -d --net=host -e SERVER_URL=${currentServerUrl} python:3.11-alpine python ares_sensor_agent.py`, 'docker')}
                   className="btn btn-secondary btn-sm"
                   style={{ padding: '2px 8px', fontSize: '11px', gap: '4px' }}
                 >
@@ -341,7 +347,7 @@ export default function ConnectDevicesPage() {
                 Run sensor in isolated host-networked Docker container:
               </p>
               <pre style={{ background: '#020307', padding: '12px', borderRadius: '8px', fontSize: '11px', color: 'var(--accent-green)', fontFamily: 'var(--font-mono)', overflowX: 'auto' }}>
-                docker run -d --net=host python:3.11-alpine python ares_sensor_agent.py
+                docker run -d --net=host python:3.11-alpine python ares_sensor_agent.py --server {currentServerUrl}
               </pre>
             </div>
           </div>

@@ -53,7 +53,9 @@ Your repository includes a pre-configured `render.yaml` infrastructure blueprint
 4. Click **Apply**.
 
 ### Step 3: Done!
-Render will automatically build both the React frontend and FastAPI backend, and assign you a free public domain (e.g. `https://aresx-idps-server.onrender.com`).
+Render automatically builds and deploys both the React frontend and FastAPI backend.
+
+🎉 **Your Live Cloud Server**: [https://ares-x-idps-and-devops.onrender.com/](https://ares-x-idps-and-devops.onrender.com/)
 
 ---
 
